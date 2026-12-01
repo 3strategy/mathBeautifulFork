@@ -1,0 +1,335 @@
+---
+import MathFormula from './MathFormula.astro';
+
+interface Move {
+  label: string;
+  task: string;
+  result: string;
+  feedback: string;
+  useful: boolean;
+}
+
+interface Checkpoint {
+  title: string;
+  goal: string;
+  hint?: string;
+  expression: string;
+  moves: Move[];
+  finish: string;
+  finishNote: string;
+  review: string;
+}
+
+interface Props {
+  checkpoints: Checkpoint[];
+}
+
+const { checkpoints } = Astro.props;
+---
+
+<algebra-quest hidden>
+  <p class="sr-only" role="status" data-announcement></p>
+
+  <div class="progress" data-progress role="group" aria-label="התקדמות במסלול">
+    <span data-position>תרגיל 1 מתוך {checkpoints.length}</span>
+    <progress value="0" max={checkpoints.length} aria-label="תרגילים שהושלמו"></progress>
+  </div>
+
+  {checkpoints.map((checkpoint, index) => (
+    <section class="card" data-checkpoint hidden={index !== 0}>
+      <h2 tabindex="-1">{checkpoint.title}</h2>
+      <p class="goal">{checkpoint.goal}</p>
+      <div class="problem"><MathFormula tex={checkpoint.expression} display /></div>
+
+      <div data-moves>
+        <h3 tabindex="-1">מה עושים עכשיו?</h3>
+        {checkpoint.hint && (
+          <details>
+            <summary>לא בטוחים איך להתחיל?</summary>
+            <p>{checkpoint.hint}</p>
+          </details>
+        )}
+        <div class="moves">
+          {checkpoint.moves.map((move, moveIndex) => (
+            <button type="button" class="move" data-choose={moveIndex}>{move.label}</button>
+          ))}
+        </div>
+      </div>
+
+      {checkpoint.moves.map((move) => (
+        <div data-attempt hidden>
+          <h3 tabindex="-1">{move.label}</h3>
+          <p>{move.task}</p>
+          <div class="countdown" data-countdown>
+            <span class="clock" dir="ltr" role="timer" aria-label="זמן עד להשוואה" data-clock>0:30</span>
+            <p>התוצאה תופיע בתום הספירה. אפשר להמשיך לפתור גם אחריה.</p>
+          </div>
+          <button type="button" data-jump hidden>התוצאה זמינה, עברו להשוואה</button>
+          <label class="scratchpad">
+            כתבו את הצעד שלכם כאן, או עבדו במחברת
+            <textarea rows="2" dir="auto"></textarea>
+          </label>
+
+          <div class:list={["comparison", { "needs-retry": !move.useful }]} data-comparison hidden>
+            <h4 tabindex="-1">השוו לתוצאה</h4>
+            <MathFormula tex={move.result} display />
+            <p>{move.feedback}</p>
+            {move.useful && (
+              <>
+                <details>
+                  <summary>איך ממשיכים עד התשובה?</summary>
+                  <MathFormula tex={checkpoint.finish} display />
+                  <p>{checkpoint.finishNote}</p>
+                </details>
+                <p class="compare-question">הגעתם לצעד שקול?</p>
+                <div class="actions">
+                  <button type="button" class="primary" data-match>כן, ממשיכים</button>
+                  <button type="button" data-practice>עוד לא, סמנו לחזרה</button>
+                </div>
+              </>
+            )}
+          </div>
+          <button type="button" class="change" data-change>לבחירת צעד אחר</button>
+        </div>
+      ))}
+    </section>
+  ))}
+
+  <section class="card" data-review hidden>
+    <h2 tabindex="-1">סיכום התרגול</h2>
+    <p>הסימון בכל תרגיל מבוסס על ההשוואה שלכם. אפשר לפתוח שוב כל תרגיל ולנסות דרך אחרת.</p>
+    <ol class="review">
+      {checkpoints.map((checkpoint, index) => (
+        <li>
+          <div>
+            <h3>{checkpoint.title}</h3>
+            <p data-outcome></p>
+            <p>{checkpoint.review}</p>
+          </div>
+          <button type="button" data-revisit={index} aria-label={`תרגלו שוב — ${checkpoint.title}`}>תרגלו שוב</button>
+        </li>
+      ))}
+    </ol>
+    <button type="button" data-restart>התחילו מחדש</button>
+  </section>
+</algebra-quest>
+
+<noscript>כדי להפעיל את הבחירה, הספירה וההשוואה, הפעילו JavaScript בדפדפן.</noscript>
+
+<script>
+  class AlgebraQuest extends HTMLElement {
+    connectedCallback() {
+      const checkpoints = Array.from(this.querySelectorAll<HTMLElement>('[data-checkpoint]'));
+      const outcomes = Array.from(this.querySelectorAll<HTMLElement>('[data-outcome]'));
+      const review = this.querySelector<HTMLElement>('[data-review]')!;
+      const progress = this.querySelector<HTMLProgressElement>('progress')!;
+      const position = this.querySelector<HTMLElement>('[data-position]')!;
+      const announcement = this.querySelector<HTMLElement>('[data-announcement]')!;
+      const durationSeconds = 30;
+      const completed = new Set<number>();
+      let revisiting = false;
+      let timer: number | undefined;
+
+      const stopCountdown = () => window.clearInterval(timer);
+
+      const resetCheckpoint = (checkpoint: HTMLElement) => {
+        checkpoint.querySelector<HTMLElement>('[data-moves]')!.hidden = false;
+        for (const attempt of checkpoint.querySelectorAll<HTMLElement>('[data-attempt]')) {
+          attempt.hidden = true;
+          attempt.querySelector<HTMLElement>('[data-comparison]')!.hidden = true;
+          attempt.querySelector<HTMLElement>('[data-countdown]')!.hidden = false;
+          attempt.querySelector<HTMLElement>('[data-jump]')!.hidden = true;
+          const explanation = attempt.querySelector('details');
+          if (explanation) explanation.open = false;
+        }
+      };
+
+      const showCheckpoint = (index: number) => {
+        stopCountdown();
+        announcement.textContent = '';
+        review.hidden = true;
+        checkpoints.forEach((checkpoint, checkpointIndex) => {
+          checkpoint.hidden = checkpointIndex !== index;
+        });
+        const checkpoint = checkpoints[index];
+        resetCheckpoint(checkpoint);
+        position.textContent = `תרגיל ${index + 1} מתוך ${checkpoints.length}`;
+        checkpoint.querySelector('h2')!.focus();
+      };
+
+      const showReview = () => {
+        stopCountdown();
+        announcement.textContent = '';
+        checkpoints.forEach((checkpoint) => { checkpoint.hidden = true; });
+        position.textContent = 'כל התרגילים הושלמו';
+        review.hidden = false;
+        review.querySelector('h2')!.focus();
+      };
+
+      checkpoints.forEach((checkpoint, index) => {
+        const moves = checkpoint.querySelector<HTMLElement>('[data-moves]')!;
+        const attempts = checkpoint.querySelectorAll<HTMLElement>('[data-attempt]');
+
+        moves.querySelectorAll<HTMLButtonElement>('[data-choose]').forEach((button, moveIndex) => {
+          const attempt = attempts[moveIndex];
+          const clock = attempt.querySelector<HTMLElement>('[data-clock]')!;
+          const countdown = attempt.querySelector<HTMLElement>('[data-countdown]')!;
+          const comparison = attempt.querySelector<HTMLElement>('[data-comparison]')!;
+          const jumpToComparison = attempt.querySelector<HTMLButtonElement>('[data-jump]')!;
+          jumpToComparison.addEventListener('click', () => comparison.querySelector('h4')!.focus());
+
+          button.addEventListener('click', () => {
+            stopCountdown();
+            announcement.textContent = '';
+            const deadline = performance.now() + durationSeconds * 1000;
+            clock.textContent = '0:30';
+            moves.hidden = true;
+            attempt.hidden = false;
+            attempt.querySelector('h3')!.focus();
+
+            timer = window.setInterval(() => {
+              const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+              clock.textContent = `0:${String(seconds).padStart(2, '0')}`;
+              if (seconds === 0) {
+                stopCountdown();
+                countdown.hidden = true;
+                comparison.hidden = false;
+                jumpToComparison.hidden = false;
+                announcement.textContent = 'התוצאה זמינה להשוואה.';
+              }
+            }, 100);
+          });
+
+          attempt.querySelector('[data-change]')!.addEventListener('click', () => {
+            stopCountdown();
+            announcement.textContent = '';
+            resetCheckpoint(checkpoint);
+            button.focus();
+          });
+
+          const recordResult = (result: string) => {
+            completed.add(index);
+            outcomes[index].textContent = result;
+            progress.value = completed.size;
+            if (revisiting || index === checkpoints.length - 1) {
+              showReview();
+            } else {
+              showCheckpoint(index + 1);
+            }
+          };
+
+          attempt.querySelector('[data-match]')?.addEventListener('click', () => {
+            recordResult('התוצאה התאימה.');
+          });
+          attempt.querySelector('[data-practice]')?.addEventListener('click', () => {
+            recordResult('כדאי לחזור לתרגיל הזה.');
+          });
+        });
+      });
+
+      review.querySelectorAll('[data-revisit]').forEach((button, index) => {
+        button.addEventListener('click', () => {
+          revisiting = true;
+          showCheckpoint(index);
+        });
+      });
+
+      review.querySelector('[data-restart]')!.addEventListener('click', () => {
+        completed.clear();
+        this.querySelectorAll('textarea').forEach((pad) => { pad.value = ''; });
+        progress.value = 0;
+        revisiting = false;
+        showCheckpoint(0);
+      });
+
+      this.hidden = false;
+    }
+  }
+
+  customElements.define('algebra-quest', AlgebraQuest);
+</script>
+
+<style>
+  algebra-quest { display: block; margin-block: 1.75rem; }
+  .progress, .actions, .countdown {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.7rem 1rem;
+  }
+  .progress { justify-content: space-between; color: var(--lab-muted); font-weight: bold; }
+  progress { inline-size: min(12rem, 100%); accent-color: var(--lab-accent); }
+  .card {
+    margin-block-start: 0.6rem;
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid var(--lab-border);
+    border-radius: 1.05rem;
+    background: var(--lab-surface);
+  }
+  h2, h3, h4 { margin: 0; line-height: 1.25; }
+  h2 { font-size: clamp(1.45rem, 5vw, 2rem); }
+  h3 { font-size: 1.25rem; }
+  h4 { font-size: 1.15rem; }
+  p { margin: 0.5rem 0; }
+  .goal { color: var(--lab-muted); }
+  .problem, .comparison {
+    margin-block: 1.2rem;
+    padding: 0.8rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--lab-background);
+  }
+  .problem { border: 1px solid var(--lab-border); }
+  .comparison { border-inline-start: 0.2rem solid var(--lab-accent); }
+  .needs-retry { border-inline-start-color: var(--lab-focus); }
+  .moves { display: grid; gap: 0.5rem; margin-block-start: 0.85rem; }
+  button {
+    min-block-size: 2.75rem;
+    max-inline-size: 100%;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--lab-border);
+    border-radius: 0.5rem;
+    background: #223043;
+    color: var(--lab-text);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--lab-accent); background: #2a3a4b; }
+  .move { text-align: start; }
+  .primary { background: var(--lab-accent); color: #152d2b; font-weight: bold; }
+  .primary:hover { background: #c0f0e9; }
+  .countdown { flex-wrap: nowrap; color: var(--lab-muted); margin-block: 0.8rem; }
+  .clock { color: var(--lab-focus); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .scratchpad { display: block; margin-block: 1rem; }
+  textarea {
+    display: block;
+    resize: vertical;
+    width: 100%;
+    margin-block-start: 0.35rem;
+    padding: 0.65rem;
+    border: 1px solid var(--lab-border);
+    border-radius: 0.45rem;
+    background: var(--lab-background);
+    color: var(--lab-text);
+    font: inherit;
+  }
+  details { margin-block: 1rem; }
+  summary { color: var(--lab-accent); cursor: pointer; }
+  .compare-question { font-weight: bold; }
+  .review { padding-inline-start: 1.65rem; }
+  .review li { padding-block: 0.85rem; border-block-end: 1px solid var(--lab-border); }
+  .review li p { color: var(--lab-muted); }
+  .review li [data-outcome] { color: var(--lab-accent); font-weight: bold; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 34rem) {
+    .actions { display: grid; }
+    .comparison { padding-inline: 0.7rem; }
+  }
+</style>

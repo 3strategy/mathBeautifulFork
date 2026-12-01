@@ -1,0 +1,16 @@
+{
+  "name": "math-beautiful-labs",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^24.0.0" },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "8.1.6",
+    "astro": "7.4.13",
+    "katex": "0.19.1"
+  }
+}

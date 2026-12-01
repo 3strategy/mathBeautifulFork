@@ -11,3 +11,8 @@ ehthumbs.db
 Gemfile.lock
 
 beautiful-jekyll-theme-*.gem
+
+# Astro source cache and generated labs
+/astro/.astro/
+/astro/node_modules/
+/labs/

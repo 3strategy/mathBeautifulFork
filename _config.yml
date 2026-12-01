@@ -90,6 +90,7 @@ navbar-links:
     # - מבחן זמני: "/mathtests/582q3/"
  
   תרגול אינטראקטיבי:
+    - מה הצעד הבא? אלגברה לכיתה ט׳: "/labs/algebra-quest/"
     - אימון טריגו: "/ttrainer/"
     - מעגל יחידה PHET: "/mcontent/TrigoPhet/"
     - אחוזים לחטיבת ביניים: "/interactive/percentages-middle-school"
@@ -384,6 +385,7 @@ defaults:
 
 # Exclude these files from production site
 exclude:
+  - astro/
   - AGENTS.md
   - tests/
   - test-results/

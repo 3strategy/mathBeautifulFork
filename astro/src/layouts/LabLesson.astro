@@ -1,0 +1,86 @@
+---
+interface Props {
+  frontmatter: {
+    title: string;
+    description: string;
+    track: string;
+  };
+}
+
+const { title, description, track } = Astro.props.frontmatter;
+const home = `${import.meta.env.BASE_URL.replace(/\/labs\/?$/, '')}/`;
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical.href} />}
+    <link rel="icon" href={`${home}favicon.png`} />
+    <title>{title} | מתמטיקה עם גיא</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a href={home}>מתמטיקה עם גיא <span aria-hidden="true">↗</span></a>
+    </header>
+    <main>
+      <header class="lesson-header">
+        <p>{track}</p>
+        <h1>{title}</h1>
+        <p class="description">{description}</p>
+      </header>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: dark;
+    --lab-background: #10151e;
+    --lab-surface: #192330;
+    --lab-border: #425469;
+    --lab-text: #f1f4f8;
+    --lab-muted: #bbc8d8;
+    --lab-accent: #a9e4dc;
+    --lab-focus: #fbd58a;
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+    background: var(--lab-background);
+    color: var(--lab-text);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: var(--lab-accent); text-underline-offset: 0.2em; }
+  :focus-visible { outline: 0.15rem solid var(--lab-focus); outline-offset: 0.2rem; }
+  button, input { font: inherit; }
+  [hidden] { display: none !important; }
+</style>
+
+<style>
+  .site-header {
+    padding: 0.85rem max(1rem, calc((100% - 62rem) / 2));
+    border-block-end: 1px solid var(--lab-border);
+    background: #141c27;
+  }
+  .site-header a { font-weight: bold; }
+  main {
+    width: min(100% - 2rem, 48rem);
+    margin-inline: auto;
+    padding-block: clamp(1.6rem, 5vw, 4.25rem) 3rem;
+  }
+  .lesson-header { margin-block-end: 1.6rem; }
+  .lesson-header p { margin: 0; color: var(--lab-muted); }
+  .lesson-header p:first-child { color: var(--lab-accent); font-weight: bold; }
+  h1 {
+    margin: 0.25rem 0 0.55rem;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  .description { max-width: 38rem; font-size: 1.125rem; }
+</style>

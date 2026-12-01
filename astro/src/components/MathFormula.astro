@@ -1,0 +1,29 @@
+---
+import katex from 'katex';
+
+interface Props {
+  tex: string;
+  display?: boolean;
+}
+
+const { tex, display = false } = Astro.props;
+const markup = katex.renderToString(tex, {
+  displayMode: display,
+  output: 'mathml',
+  throwOnError: true,
+});
+---
+
+<span class:list={['formula', { display }]} dir="ltr" set:html={markup} />
+
+<style>
+  .formula { display: inline-block; unicode-bidi: isolate; }
+  .display {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 1rem auto;
+    overflow: auto;
+    font-size: clamp(1.15rem, 4.6vw, 2.15rem);
+  }
+</style>
