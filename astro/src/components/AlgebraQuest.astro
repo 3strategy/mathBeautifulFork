@@ -39,13 +39,13 @@ const { checkpoints } = Astro.props;
 <algebra-quest hidden>
   <p class="sr-only" role="status" data-announcement></p>
 
-  <div class="progress" data-progress role="group" aria-label="התקדמות במסלול">
+  <div class="quest-progress" data-progress role="group" aria-label="התקדמות במסלול">
     <span data-position>תרגיל 1 מתוך {checkpoints.length}</span>
     <progress value="0" max={checkpoints.length} aria-label="תרגילים שהושלמו"></progress>
   </div>
 
   {checkpoints.map((checkpoint, index) => (
-    <section class="card" data-checkpoint hidden={index !== 0}>
+    <section class="quest-card" data-checkpoint hidden={index !== 0}>
       <h2 tabindex="-1">{checkpoint.title}</h2>
       <p class="goal">{checkpoint.goal}</p>
       {(checkpoint.expression || checkpoint.parts || checkpoint.diagram) && (
@@ -121,7 +121,7 @@ const { checkpoints } = Astro.props;
                 </details>
                 <p class="compare-question">הגעתם לצעד שקול?</p>
                 <div class="actions">
-                  <button type="button" class="primary" data-match>כן, ממשיכים</button>
+                  <button type="button" class="quest-primary" data-match>כן, ממשיכים</button>
                   <button type="button" data-practice>עוד לא, סמנו לחזרה</button>
                 </div>
               </>
@@ -133,7 +133,7 @@ const { checkpoints } = Astro.props;
     </section>
   ))}
 
-  <section class="card" data-review hidden>
+  <section class="quest-card" data-review hidden>
     <h2 tabindex="-1">סיכום התרגול</h2>
     <p>הסימון בכל תרגיל מבוסס על ההשוואה שלכם. אפשר לפתוח שוב כל תרגיל ולנסות דרך אחרת.</p>
     <ol class="review">
@@ -289,15 +289,15 @@ const { checkpoints } = Astro.props;
 
 <style>
   algebra-quest { display: block; margin-block: 1.75rem; }
-  .progress, .actions, .countdown {
+  .quest-progress, .actions, .countdown {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.7rem 1rem;
   }
-  .progress { justify-content: space-between; color: var(--lab-muted); font-weight: bold; }
+  .quest-progress { justify-content: space-between; color: var(--lab-muted); font-weight: bold; }
   progress { inline-size: min(12rem, 100%); accent-color: var(--lab-accent); }
-  .card {
+  .quest-card {
     margin-block-start: 0.6rem;
     padding: clamp(1rem, 4vw, 2rem);
     border: 1px solid var(--lab-border);
@@ -350,14 +350,14 @@ const { checkpoints } = Astro.props;
     padding: 0.55rem 0.85rem;
     border: 1px solid var(--lab-border);
     border-radius: 0.5rem;
-    background: #223043;
+    background: var(--lab-button);
     color: var(--lab-text);
     cursor: pointer;
   }
-  button:hover { border-color: var(--lab-accent); background: #2a3a4b; }
+  button:hover { border-color: var(--lab-accent); background: var(--lab-button-hover); }
   .move { text-align: start; }
-  .primary { background: var(--lab-accent); color: #152d2b; font-weight: bold; }
-  .primary:hover { background: #c0f0e9; }
+  .quest-primary { background: var(--lab-accent); color: var(--lab-background); font-weight: bold; }
+  .quest-primary:hover { background: var(--lab-accent); }
   .countdown { flex-wrap: nowrap; color: var(--lab-muted); margin-block: 0.8rem; }
   .clock { color: var(--lab-focus); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   .scratchpad { display: block; margin-block: 1rem; }

@@ -25,10 +25,10 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
     <title>{title} | מתמטיקה עם גיא</title>
   </head>
   <body>
-    <header class="site-header">
+    <header class="site-header" data-standalone-header>
       <a href={home}>מתמטיקה עם גיא <span aria-hidden="true">↗</span></a>
     </header>
-    <main>
+    <main data-lab-lesson>
       <header class="lesson-header">
         <p>{track}</p>
         <h1>{title}</h1>
@@ -40,7 +40,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 </html>
 
 <style is:global>
-  :root {
+  [data-lab-lesson] {
     color-scheme: dark;
     --lab-background: #10151e;
     --lab-surface: #192330;
@@ -49,17 +49,32 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
     --lab-muted: #bbc8d8;
     --lab-accent: #a9e4dc;
     --lab-focus: #fbd58a;
+    --lab-button: #223043;
+    --lab-button-hover: #2a3a4b;
     font-family: Arial, sans-serif;
     line-height: 1.6;
     background: var(--lab-background);
     color: var(--lab-text);
   }
 
-  *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; }
-  a { color: var(--lab-accent); text-underline-offset: 0.2em; }
-  :focus-visible { outline: 0.15rem solid var(--lab-focus); outline-offset: 0.2rem; }
-  button, input { font: inherit; }
+  body.light-theme [data-lab-lesson] {
+    color-scheme: light;
+    --lab-background: #fff;
+    --lab-surface: #f2f5f7;
+    --lab-border: #8798a9;
+    --lab-text: #182535;
+    --lab-muted: #45586a;
+    --lab-accent: #245f60;
+    --lab-focus: #875900;
+    --lab-button: #e4edf4;
+    --lab-button-hover: #d1e0eb;
+  }
+  body.light-theme:has([data-lab-lesson]) { background: var(--page-col); }
+  [data-lab-lesson], [data-lab-lesson] * { box-sizing: border-box; }
+  body:has([data-lab-lesson]) { margin: 0; background: #10151e; }
+  [data-lab-lesson] a, .site-header a { color: var(--lab-accent); text-underline-offset: 0.2em; }
+  [data-lab-lesson] :focus-visible { outline: 0.15rem solid var(--lab-focus); outline-offset: 0.2rem; }
+  [data-lab-lesson] :is(button, input) { font: inherit; }
   [hidden] { display: none !important; }
 </style>
 
@@ -69,12 +84,13 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
     border-block-end: 1px solid var(--lab-border);
     background: #141c27;
   }
-  .site-header a { font-weight: bold; }
+  .site-header a { color: #a9e4dc; font-weight: bold; }
   main {
     width: min(100% - 2rem, 48rem);
     margin-inline: auto;
     padding-block: clamp(1.6rem, 5vw, 4.25rem) 3rem;
   }
+  :global(.navbar-custom) ~ main { margin-block-start: 5rem; }
   .lesson-header { margin-block-end: 1.6rem; }
   .lesson-header p { margin: 0; color: var(--lab-muted); }
   .lesson-header p:first-child { color: var(--lab-accent); font-weight: bold; }

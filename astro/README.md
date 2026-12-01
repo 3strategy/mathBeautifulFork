@@ -12,7 +12,7 @@ bundle exec jekyll serve
 
 Open `http://localhost:4000/labs/algebra-quest/`. For Astro-only development, run `npm --prefix astro run dev` and open `http://localhost:4321/labs/algebra-quest/`. The link back to Jekyll requires the combined site.
 
-Astro writes generated files to the gitignored `labs/` directory before Jekyll runs. Jekyll copies it into `_site/labs/`. The Pages workflow supplies its origin and base path and uploads the combined `_site/` once.
+Astro writes generated files to the gitignored `labs/` directory before Jekyll runs. Jekyll wraps lessons marked with `data-lab-lesson` in its shared base layout, including the configured navbar and search, and publishes them under `_site/labs/`. The Pages workflow supplies its origin and base path and uploads the combined `_site/` once.
 
 In GitHub repository settings under **Pages → Build and deployment**, set **Source** to **GitHub Actions** so Pages publishes the combined artifact.
 
