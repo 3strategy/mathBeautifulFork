@@ -1,5 +1,6 @@
 ---
 import MathFormula from './MathFormula.astro';
+import { jekyllPath } from '../site-path';
 
 interface Move {
   label: string;
@@ -9,14 +10,22 @@ interface Move {
   useful: boolean;
 }
 
+interface Step {
+  text: string;
+  tex?: string;
+}
+
 interface Checkpoint {
   title: string;
   goal: string;
   hint?: string;
-  expression: string;
+  expression?: string;
+  parts?: Step[];
+  diagram?: { src: string; alt: string };
   moves: Move[];
-  finish: string;
-  finishNote: string;
+  finish?: string;
+  finishNote?: string;
+  solution?: Step[];
   review: string;
 }
 
@@ -39,7 +48,26 @@ const { checkpoints } = Astro.props;
     <section class="card" data-checkpoint hidden={index !== 0}>
       <h2 tabindex="-1">{checkpoint.title}</h2>
       <p class="goal">{checkpoint.goal}</p>
-      <div class="problem"><MathFormula tex={checkpoint.expression} display /></div>
+      {(checkpoint.expression || checkpoint.parts || checkpoint.diagram) && (
+        <div class:list={['exercise-material', { 'with-diagram': checkpoint.diagram }]}>
+          <div>
+            {checkpoint.expression && <div class="problem"><MathFormula tex={checkpoint.expression} display /></div>}
+            {checkpoint.parts && (
+              <ol class="parts">
+                {checkpoint.parts.map((part) => (
+                  <li>
+                    {part.text}
+                    {part.tex && <MathFormula tex={part.tex} display />}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+          {checkpoint.diagram && (
+            <img class="diagram" src={jekyllPath(checkpoint.diagram.src)} alt={checkpoint.diagram.alt} />
+          )}
+        </div>
+      )}
 
       <div data-moves>
         <h3 tabindex="-1">מה עושים עכשיו?</h3>
@@ -78,8 +106,18 @@ const { checkpoints } = Astro.props;
               <>
                 <details>
                   <summary>איך ממשיכים עד התשובה?</summary>
-                  <MathFormula tex={checkpoint.finish} display />
-                  <p>{checkpoint.finishNote}</p>
+                  {checkpoint.finish && <MathFormula tex={checkpoint.finish} display />}
+                  {checkpoint.finishNote && <p>{checkpoint.finishNote}</p>}
+                  {checkpoint.solution && (
+                    <ol class="parts">
+                      {checkpoint.solution.map((step) => (
+                        <li>
+                          {step.text}
+                          {step.tex && <MathFormula tex={step.tex} display />}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </details>
                 <p class="compare-question">הגעתם לצעד שקול?</p>
                 <div class="actions">
@@ -272,6 +310,30 @@ const { checkpoints } = Astro.props;
   h4 { font-size: 1.15rem; }
   p { margin: 0.5rem 0; }
   .goal { color: var(--lab-muted); }
+  .exercise-material { margin-block: 1.1rem; }
+  .exercise-material .problem { margin-block: 0; }
+  .parts { margin-block: 0.6rem 1rem; padding-inline-start: 1.45rem; }
+  .parts li + li { margin-block-start: 0.55rem; }
+  .diagram {
+    display: block;
+    inline-size: auto;
+    max-inline-size: 100%;
+    max-block-size: 19rem;
+    margin: 0.75rem auto 0;
+    border-radius: 0.45rem;
+    color-scheme: light;
+    background: #fff;
+  }
+  @media (min-width: 44rem) {
+    .with-diagram {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+      align-items: center;
+      gap: 1rem;
+    }
+    .with-diagram .diagram { margin-block-start: 0; }
+  }
+
   .problem, .comparison {
     margin-block: 1.2rem;
     padding: 0.8rem 1rem;

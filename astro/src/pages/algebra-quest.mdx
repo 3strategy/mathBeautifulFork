@@ -6,6 +6,7 @@ track: כיתה ט׳ · רמה א׳
 ---
 
 import AlgebraQuest from '../components/AlgebraQuest.astro';
+import { jekyllPath } from '../site-path';
 
 export const checkpoints = [
   {
@@ -35,7 +36,7 @@ export const checkpoints = [
         useful: false,
       },
     ],
-    finish: 'x(x-4)(x+4)=0\\quad\\Longrightarrow\\quad x\\in\\{-4,0,4\\}',
+    finish: '\\begin{gathered}x(x-4)(x+4)=0\\\\\\Longrightarrow x\\in\\{-4,0,4\\}\\end{gathered}',
     finishNote: 'אפשר להגיע לאותם פתרונות גם בבדיקה נפרדת של אפס וחלוקה באיקס במקרים האחרים.',
     review: 'לפני שמחלקים בביטוי עם משתנה, בדקו את המקרה שבו הביטוי מתאפס.',
   },
@@ -55,7 +56,7 @@ export const checkpoints = [
       {
         label: 'פותחים את שני הריבועים',
         task: 'פתחו את שני הריבועים ושימו לב למינוס שלפני הריבוע השני.',
-        result: 'm^2+14m+49-m^2+10m-25=24m+24',
+        result: '\\begin{gathered}m^2+14m+49\\\\{}-m^2+10m-25\\\\=24m+24\\end{gathered}',
         feedback: 'האיברים הריבועיים מתבטלים. שימו לב שהאיבר הליניארי מהסוגריים השניים נכנס עם סימן חיובי.',
         useful: true,
       },
@@ -93,12 +94,12 @@ export const checkpoints = [
       {
         label: 'בודקים רק את המכנים של הביטוי המקורי',
         task: 'רשמו אילו ערכים הבדיקה הזאת פוסלת. מה קורה בשבר השני כשמציבים מינוס 3?',
-        result: 'x\\ne 2,\\qquad \\left.\\frac{2x+6}{x-2}\\right|_{x=-3}=0',
+        result: '\\begin{gathered}x\\ne 2\\\\\\left.\\frac{2x+6}{x-2}\\right|_{x=-3}=0\\end{gathered}',
         feedback: 'המכנים פוסלים את 2. מכיוון שיש גם חילוק בשבר השני, צריך לפסול את מינוס 3, שמאפס אותו.',
         useful: false,
       },
     ],
-    finish: '\\frac{(x+3)(x-2)}{(x-2)^2}\\cdot\\frac{x-2}{2(x+3)}=\\frac12',
+    finish: '\\begin{gathered}\\frac{(x+3)(x-2)}{(x-2)^2}\\cdot\\frac{x-2}{2(x+3)}\\\\=\\frac12\\end{gathered}',
     finishNote: 'הצמצום נותן חצי לכל הצבה מותרת. שתי ההגבלות נשמרות גם אחרי שהגורמים נעלמים.',
     review: 'במנה של שני שברים רשמו מראש גם את הערכים שמאפסים את השבר שבו מחלקים.',
   },
@@ -108,4 +109,4 @@ export const checkpoints = [
 
 <AlgebraQuest checkpoints={checkpoints} />
 
-שני התרגילים הראשונים לקוחים מדף התרגול המסכם לכיתה ט׳. תרגיל המנה מופיע גם ב<a href={import.meta.env.BASE_URL.replace(/\/labs\/?$/, '') + '/sm-middle-sc/grade-9-practice-a/'}>תרגול לקראת מבחן באתר</a>.
+שני התרגילים הראשונים לקוחים מדף התרגול המסכם לכיתה ט׳. תרגיל המנה מופיע גם ב<a href={jekyllPath('/sm-middle-sc/grade-9-practice-a/')}>תרגול לקראת מבחן באתר</a>.
