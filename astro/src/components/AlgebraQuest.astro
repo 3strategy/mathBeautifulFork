@@ -31,13 +31,31 @@ interface Checkpoint {
 
 interface Props {
   checkpoints: Checkpoint[];
+  questionNavigation?: boolean;
 }
 
-const { checkpoints } = Astro.props;
+const { checkpoints, questionNavigation = false } = Astro.props;
 ---
 
 <algebra-quest hidden>
   <p class="sr-only" role="status" data-announcement></p>
+
+  {questionNavigation && (
+    <nav class="question-nav" aria-label="ניווט בין השאלות" data-question-nav>
+      <label>
+        בחירת שאלה
+        <select data-question>
+          {checkpoints.map((checkpoint, index) => (
+            <option value={index}>{index + 1}. {checkpoint.title}</option>
+          ))}
+        </select>
+      </label>
+      <div class="question-buttons">
+        <button type="button" data-previous disabled>השאלה הקודמת</button>
+        <button type="button" data-next disabled={checkpoints.length < 2}>השאלה הבאה</button>
+      </div>
+    </nav>
+  )}
 
   <div class="quest-progress" data-progress role="group" aria-label="התקדמות במסלול">
     <span data-position>תרגיל 1 מתוך {checkpoints.length}</span>
@@ -165,12 +183,19 @@ const { checkpoints } = Astro.props;
       const announcement = this.querySelector<HTMLElement>('[data-announcement]')!;
       const durationSeconds = 30;
       const completed = new Set<number>();
-      let revisiting = false;
-      let timer: number | undefined;
+      const picker = this.querySelector<HTMLSelectElement>('[data-question]');
+      const previous = this.querySelector<HTMLButtonElement>('[data-previous]');
+      const next = this.querySelector<HTMLButtonElement>('[data-next]');
+      const navigation = this.querySelector<HTMLElement>('[data-question-nav]');
+      const timers = new Map<HTMLElement, number>();
 
-      const stopCountdown = () => window.clearInterval(timer);
+      const stopCountdown = (checkpoint: HTMLElement) => {
+        window.clearInterval(timers.get(checkpoint));
+        timers.delete(checkpoint);
+      };
 
       const resetCheckpoint = (checkpoint: HTMLElement) => {
+        stopCountdown(checkpoint);
         checkpoint.querySelector<HTMLElement>('[data-moves]')!.hidden = false;
         for (const attempt of checkpoint.querySelectorAll<HTMLElement>('[data-attempt]')) {
           attempt.hidden = true;
@@ -183,20 +208,30 @@ const { checkpoints } = Astro.props;
       };
 
       const showCheckpoint = (index: number) => {
-        stopCountdown();
         announcement.textContent = '';
         review.hidden = true;
         checkpoints.forEach((checkpoint, checkpointIndex) => {
           checkpoint.hidden = checkpointIndex !== index;
         });
         const checkpoint = checkpoints[index];
-        resetCheckpoint(checkpoint);
+        if (picker && previous && next && navigation) {
+          picker.selectedIndex = index;
+          previous.disabled = index === 0;
+          next.disabled = index === checkpoints.length - 1;
+          navigation.hidden = false;
+        }
         position.textContent = `תרגיל ${index + 1} מתוך ${checkpoints.length}`;
         checkpoint.querySelector('h2')!.focus();
       };
 
+      if (picker) {
+        picker.addEventListener('change', () => showCheckpoint(picker.selectedIndex));
+        previous!.addEventListener('click', () => showCheckpoint(picker.selectedIndex - 1));
+        next!.addEventListener('click', () => showCheckpoint(picker.selectedIndex + 1));
+      }
+
       const showReview = () => {
-        stopCountdown();
+        if (navigation) navigation.hidden = true;
         announcement.textContent = '';
         checkpoints.forEach((checkpoint) => { checkpoint.hidden = true; });
         position.textContent = 'כל התרגילים הושלמו';
@@ -217,7 +252,7 @@ const { checkpoints } = Astro.props;
           jumpToComparison.addEventListener('click', () => comparison.querySelector('h4')!.focus());
 
           button.addEventListener('click', () => {
-            stopCountdown();
+            stopCountdown(checkpoint);
             announcement.textContent = '';
             const deadline = performance.now() + durationSeconds * 1000;
             clock.textContent = '0:30';
@@ -225,21 +260,22 @@ const { checkpoints } = Astro.props;
             attempt.hidden = false;
             attempt.querySelector('h3')!.focus();
 
-            timer = window.setInterval(() => {
+            const timer = window.setInterval(() => {
               const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
               clock.textContent = `0:${String(seconds).padStart(2, '0')}`;
               if (seconds === 0) {
-                stopCountdown();
+                stopCountdown(checkpoint);
                 countdown.hidden = true;
                 comparison.hidden = false;
                 jumpToComparison.hidden = false;
-                announcement.textContent = 'התוצאה זמינה להשוואה.';
+                if (!checkpoint.hidden) announcement.textContent = 'התוצאה זמינה להשוואה.';
               }
             }, 100);
+            timers.set(checkpoint, timer);
           });
 
           attempt.querySelector('[data-change]')!.addEventListener('click', () => {
-            stopCountdown();
+            stopCountdown(checkpoint);
             announcement.textContent = '';
             resetCheckpoint(checkpoint);
             button.focus();
@@ -249,10 +285,12 @@ const { checkpoints } = Astro.props;
             completed.add(index);
             outcomes[index].textContent = result;
             progress.value = completed.size;
-            if (revisiting || index === checkpoints.length - 1) {
+            resetCheckpoint(checkpoint);
+            if (completed.size === checkpoints.length) {
               showReview();
             } else {
-              showCheckpoint(index + 1);
+              const later = checkpoints.findIndex((_, n) => n > index && !completed.has(n));
+              showCheckpoint(later >= 0 ? later : checkpoints.findIndex((_, n) => !completed.has(n)));
             }
           };
 
@@ -267,7 +305,6 @@ const { checkpoints } = Astro.props;
 
       review.querySelectorAll('[data-revisit]').forEach((button, index) => {
         button.addEventListener('click', () => {
-          revisiting = true;
           showCheckpoint(index);
         });
       });
@@ -276,7 +313,7 @@ const { checkpoints } = Astro.props;
         completed.clear();
         this.querySelectorAll('textarea').forEach((pad) => { pad.value = ''; });
         progress.value = 0;
-        revisiting = false;
+        checkpoints.forEach(resetCheckpoint);
         showCheckpoint(0);
       });
 
@@ -289,6 +326,22 @@ const { checkpoints } = Astro.props;
 
 <style>
   algebra-quest { display: block; margin-block: 1.75rem; }
+  .question-nav { margin-block-end: 1rem; }
+  .question-nav label { display: block; font-weight: bold; }
+  .question-nav select {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin-block-start: 0.25rem;
+    padding-inline: 0.6rem;
+    border: 1px solid var(--lab-border);
+    border-radius: 0.5rem;
+    background: var(--lab-surface);
+    color: var(--lab-text);
+    font: inherit;
+  }
+  .question-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .question-buttons button:disabled { opacity: 0.55; cursor: default; }
   .quest-progress, .actions, .countdown {
     display: flex;
     align-items: center;
